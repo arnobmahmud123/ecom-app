@@ -1,0 +1,1054 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserStatus {
+  INVITED
+  ACTIVE
+  SUSPENDED
+}
+
+enum ClientStatus {
+  ACTIVE
+  PAUSED
+  ARCHIVED
+}
+
+enum ContractorStatus {
+  PENDING_ONBOARDING
+  ACTIVE
+  SUSPENDED
+  INACTIVE
+}
+
+enum WorkOrderStatus {
+  IMPORTED
+  IN_REVIEW
+  CATEGORIZED
+  READY_TO_ASSIGN
+  ASSIGNED
+  ACCEPTED
+  IN_FIELD
+  SUBMITTED
+  REBID_REQUIRED
+  REVISION_REQUIRED
+  QC_REVIEW
+  QC_APPROVED
+  CLIENT_SUBMITTED
+  COMPLETED
+  CANCELLED
+  ON_HOLD
+}
+
+enum AssignmentStatus {
+  OFFERED
+  ACCEPTED
+  DECLINED
+  REASSIGNED
+  COMPLETED
+  CANCELLED
+}
+
+enum Priority {
+  LOW
+  MEDIUM
+  HIGH
+  RUSH
+  EMERGENCY
+}
+
+enum ServiceType {
+  INITIAL_SECURE
+  DEBRIS_REMOVAL
+  WINTERIZATION
+  GRASS_CUT
+  REPAIR
+  RECURRING_MAINTENANCE
+  INSPECTION
+  QA_REVIEW
+  OTHER
+}
+
+enum OccupancyStatus {
+  OCCUPIED
+  VACANT
+  UNKNOWN
+}
+
+enum PropertyType {
+  SINGLE_FAMILY
+  MULTI_FAMILY
+  CONDO
+  COMMERCIAL
+  LAND
+  OTHER
+}
+
+enum NoteVisibility {
+  INTERNAL
+  CLIENT
+  CONTRACTOR
+}
+
+enum WorkOrderNoteKind {
+  NOTE
+  MESSAGE
+  SYSTEM
+}
+
+enum AttachmentCategory {
+  DOCUMENT
+  INVOICE
+  SCOPE
+  BID
+  QC
+  REPORT
+  IMPORT
+  OTHER
+}
+
+enum PhotoCategory {
+  FRONT
+  REAR
+  STREET
+  ADDRESS
+  DAMAGE
+  DEBRIS
+  COMPLETION
+  UTILITIES
+  INTERIOR
+  OTHER
+}
+
+enum MediaStage {
+  BEFORE
+  DURING
+  AFTER
+}
+
+enum BidType {
+  INITIAL
+  REBID
+  SUPPLEMENT
+}
+
+enum BidStatus {
+  DRAFT
+  SUBMITTED
+  UNDER_REVIEW
+  APPROVED
+  REJECTED
+  REVISED
+}
+
+enum BidInternalReviewStatus {
+  PENDING
+  APPROVED
+  CHANGES_REQUESTED
+  REJECTED
+}
+
+enum BidClientSubmissionStatus {
+  NOT_REQUIRED
+  READY
+  SUBMITTED
+  APPROVED
+  REJECTED
+}
+
+enum QCStatus {
+  PENDING
+  PASSED
+  FAILED
+  NEEDS_REVISION
+}
+
+enum BillingStatus {
+  DRAFT
+  READY_TO_INVOICE
+  INVOICED
+  PARTIALLY_PAID
+  PAID
+  VOID
+}
+
+enum PayoutStatus {
+  PENDING
+  APPROVED
+  SCHEDULED
+  PAID
+  ON_HOLD
+  VOID
+}
+
+enum WorkOrderServiceStatus {
+  PENDING
+  IN_PROGRESS
+  COMPLETE
+  BLOCKED
+  QC_FLAGGED
+  SKIPPED
+}
+
+enum WorkOrderCompletionState {
+  NOT_STARTED
+  PARTIAL
+  COMPLETE
+  NEEDS_REVISION
+}
+
+enum WorkOrderTaskStatus {
+  OPEN
+  IN_PROGRESS
+  BLOCKED
+  COMPLETE
+  CANCELLED
+}
+
+enum WorkOrderTaskPriority {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+enum ClientSyncType {
+  STATUS_UPDATE
+  PHOTO_PACKET
+  BID_SUBMISSION
+  INVOICE_SUBMISSION
+  RESULT_EXPORT
+  MANUAL_RESUBMIT
+}
+
+enum ClientSyncStatus {
+  QUEUED
+  PROCESSING
+  SUCCEEDED
+  FAILED
+}
+
+enum InvoiceStatus {
+  DRAFT
+  READY
+  SUBMITTED
+  PARTIALLY_PAID
+  PAID
+  VOID
+}
+
+enum NotificationChannel {
+  IN_APP
+  EMAIL
+  SMS
+}
+
+enum NotificationStatus {
+  PENDING
+  SENT
+  FAILED
+  READ
+}
+
+enum AuditAction {
+  CREATE
+  UPDATE
+  DELETE
+  STATUS_CHANGE
+  ASSIGN
+  UNASSIGN
+  LOGIN
+  EXPORT
+}
+
+enum BusinessRuleType {
+  SLA
+  PHOTO_REQUIREMENT
+  BID_THRESHOLD
+  AUTO_ASSIGN
+  QC_CHECKLIST
+  CUSTOM_FIELD
+}
+
+enum ImportSource {
+  MANUAL
+  CSV
+  API
+  EMAIL
+}
+
+enum ImportBatchStatus {
+  QUEUED
+  PROCESSING
+  COMPLETED
+  COMPLETED_WITH_ERRORS
+  FAILED
+}
+
+enum ContractorDocumentType {
+  W9
+  INSURANCE
+  BACKGROUND_CHECK
+  LICENSE
+  OTHER
+}
+
+enum DocumentStatus {
+  VALID
+  EXPIRING
+  EXPIRED
+  MISSING
+}
+
+model User {
+  id                    String                   @id @default(cuid())
+  email                 String                   @unique
+  name                  String
+  passwordHash          String?
+  phone                 String?
+  avatarUrl             String?
+  status                UserStatus               @default(INVITED)
+  timezone              String                   @default("America/New_York")
+  createdAt             DateTime                 @default(now())
+  updatedAt             DateTime                 @updatedAt
+  accounts              Account[]
+  sessions              Session[]
+  roles                 UserRole[]
+  permissions           UserPermission[]
+  clientMemberships     ClientMembership[]
+  contractorProfile     Contractor?
+  authoredNotes         WorkOrderNote[]          @relation("NoteAuthor")
+  uploadedAttachments   Attachment[]             @relation("AttachmentUploader")
+  uploadedPhotos        Photo[]                  @relation("PhotoUploader")
+  createdWorkOrders     WorkOrder[]              @relation("WorkOrderCreator")
+  importedWorkOrders    WorkOrder[]              @relation("WorkOrderImporter")
+  processedWorkOrders   WorkOrder[]              @relation("WorkOrderProcessor")
+  coordinatedWorkOrders WorkOrder[]              @relation("WorkOrderCoordinator")
+  assignmentsMade       WorkOrderAssignment[]    @relation("AssignmentCreator")
+  qcReviews             QCReview[]               @relation("QCReviewer")
+  bidsCreated           Bid[]                    @relation("BidCreator")
+  bidsReviewed          Bid[]                    @relation("BidReviewer")
+  statusChanges         WorkOrderStatusHistory[] @relation("StatusChangedBy")
+  auditLogs             AuditLog[]               @relation("AuditActor")
+  notifications         Notification[]
+  billingRecords        BillingRecord[]          @relation("BillingCreator")
+  contractorPayouts     ContractorPayout[]       @relation("PayoutCreator")
+  importBatches         ImportBatch[]            @relation("ImportBatchCreator")
+  createdTasks          WorkOrderTask[]          @relation("TaskCreator")
+  assignedTasks         WorkOrderTask[]          @relation("TaskAssignee")
+  initiatedSyncLogs     ClientSyncLog[]          @relation("ClientSyncActor")
+  createdInvoices       Invoice[]                @relation("InvoiceCreator")
+  uploadedDocuments     WorkOrderDocument[]      @relation("WorkOrderDocumentUploader")
+  savedWorkOrderViews   WorkOrderSavedView[]
+}
+
+model Role {
+  id          String           @id @default(cuid())
+  code        String           @unique
+  name        String
+  description String?
+  isSystem    Boolean          @default(true)
+  users       UserRole[]
+  permissions RolePermission[]
+}
+
+model Permission {
+  id          String           @id @default(cuid())
+  code        String           @unique
+  name        String
+  category    String
+  description String?
+  roles       RolePermission[]
+  users       UserPermission[]
+}
+
+model UserRole {
+  userId     String
+  roleId     String
+  assignedAt DateTime @default(now())
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role       Role     @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@id([userId, roleId])
+}
+
+model RolePermission {
+  roleId       String
+  permissionId String
+  role         Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+}
+
+model UserPermission {
+  userId       String
+  permissionId String
+  granted      Boolean    @default(true)
+  user         User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([userId, permissionId])
+}
+
+model Client {
+  id                  String               @id @default(cuid())
+  code                String               @unique
+  slug                String               @unique
+  name                String
+  status              ClientStatus         @default(ACTIVE)
+  primaryContactName  String?
+  primaryContactEmail String?
+  billingEmail        String?
+  phone               String?
+  requiresQc          Boolean              @default(true)
+  defaultDueDays      Int                  @default(5)
+  createdAt           DateTime             @default(now())
+  updatedAt           DateTime             @updatedAt
+  businessRules       ClientBusinessRule[]
+  memberships         ClientMembership[]
+  workOrders          WorkOrder[]
+  importBatches       ImportBatch[]
+  billingRecords      BillingRecord[]
+  invoices            Invoice[]
+}
+
+model WorkOrderSavedView {
+  id            String   @id @default(cuid())
+  userId        String?
+  name          String
+  description   String?
+  isSystem      Boolean  @default(false)
+  isShared      Boolean  @default(false)
+  filters       Json
+  columns       Json
+  sortBy        String?
+  sortDirection String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  user          User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, name])
+  @@index([userId, createdAt])
+  @@index([isSystem, isShared])
+}
+
+model ClientBusinessRule {
+  id          String           @id @default(cuid())
+  clientId    String
+  ruleType    BusinessRuleType
+  name        String
+  description String?
+  config      Json
+  enabled     Boolean          @default(true)
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+  client      Client           @relation(fields: [clientId], references: [id], onDelete: Cascade)
+
+  @@index([clientId, ruleType])
+}
+
+model ClientMembership {
+  id        String   @id @default(cuid())
+  clientId  String
+  userId    String
+  label     String
+  createdAt DateTime @default(now())
+  client    Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([clientId, userId, label])
+}
+
+model Contractor {
+  id                        String                         @id @default(cuid())
+  userId                    String?                        @unique
+  companyName               String
+  contactName               String
+  email                     String                         @unique
+  phone                     String?
+  status                    ContractorStatus               @default(PENDING_ONBOARDING)
+  city                      String?
+  stateCode                 String?
+  postalCode                String?
+  score                     Int                            @default(80)
+  ratingAverage             Float                          @default(0)
+  ratingCount               Int                            @default(0)
+  onTimeRate                Int                            @default(0)
+  qcPassRate                Int                            @default(0)
+  callbackRate              Int                            @default(0)
+  averageTurnaroundHours    Int?
+  maxActiveAssignments      Int                            @default(8)
+  acceptsRushOrders         Boolean                        @default(true)
+  acceptsOccupiedProperties Boolean                        @default(false)
+  isPreferred               Boolean                        @default(false)
+  createdAt                 DateTime                       @default(now())
+  updatedAt                 DateTime                       @updatedAt
+  user                      User?                          @relation(fields: [userId], references: [id], onDelete: SetNull)
+  coverageAreas             ContractorCoverageArea[]
+  serviceCategories         ContractorServiceCategory[]
+  complianceDocuments       ContractorComplianceDocument[]
+  assignments               WorkOrderAssignment[]
+  currentWorkOrders         WorkOrder[]                    @relation("CurrentContractor")
+  bids                      Bid[]
+  photos                    Photo[]
+  payouts                   ContractorPayout[]
+  propertyHistoryEvents     PropertyHistoryEvent[]
+}
+
+model ContractorCoverageArea {
+  id           String     @id @default(cuid())
+  contractorId String
+  stateCode    String
+  county       String?
+  postalCode   String?
+  contractor   Contractor @relation(fields: [contractorId], references: [id], onDelete: Cascade)
+
+  @@index([contractorId, stateCode])
+}
+
+model ContractorServiceCategory {
+  id           String      @id @default(cuid())
+  contractorId String
+  serviceType  ServiceType
+  proficiency  Int         @default(80)
+  isPrimary    Boolean     @default(false)
+  createdAt    DateTime    @default(now())
+  contractor   Contractor  @relation(fields: [contractorId], references: [id], onDelete: Cascade)
+
+  @@unique([contractorId, serviceType])
+  @@index([serviceType])
+}
+
+model ContractorComplianceDocument {
+  id           String                 @id @default(cuid())
+  contractorId String
+  type         ContractorDocumentType
+  status       DocumentStatus         @default(VALID)
+  fileName     String
+  fileKey      String
+  expiresAt    DateTime?
+  verifiedAt   DateTime?
+  notes        String?
+  createdAt    DateTime               @default(now())
+  contractor   Contractor             @relation(fields: [contractorId], references: [id], onDelete: Cascade)
+
+  @@index([contractorId, type])
+}
+
+model ImportBatch {
+  id                String            @id @default(cuid())
+  clientId          String
+  createdById       String
+  source            ImportSource      @default(CSV)
+  fileName          String
+  status            ImportBatchStatus @default(QUEUED)
+  totalRecords      Int               @default(0)
+  successfulRecords Int               @default(0)
+  failedRecords     Int               @default(0)
+  createdAt         DateTime          @default(now())
+  completedAt       DateTime?
+  errorSummary      Json?
+  client            Client            @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  createdBy         User              @relation("ImportBatchCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  workOrders        WorkOrder[]
+}
+
+model WorkOrder {
+  id                           String                   @id @default(cuid())
+  orderNumber                  String                   @unique
+  externalRef                  String?
+  clientId                     String
+  importBatchId                String?
+  createdById                  String?
+  importedById                 String?
+  processorId                  String?
+  coordinatorId                String?
+  currentContractorId          String?
+  address1                     String
+  address2                     String?
+  city                         String
+  stateCode                    String
+  postalCode                   String
+  country                      String                   @default("US")
+  propertyReference            String?
+  propertyType                 PropertyType             @default(SINGLE_FAMILY)
+  occupancyStatus              OccupancyStatus          @default(UNKNOWN)
+  serviceType                  ServiceType
+  priority                     Priority                 @default(MEDIUM)
+  status                       WorkOrderStatus          @default(IMPORTED)
+  loanNumber                   String?
+  etaAt                        DateTime?
+  clientDueDate                DateTime?
+  contractorDueDate            DateTime?
+  estimatedAmountCents         Int?
+  approvedAmountCents          Int?
+  invoicedAmountCents          Int?
+  payoutAmountCents            Int?
+  instructions                 String?
+  clientMetadata               Json?
+  createdAt                    DateTime                 @default(now())
+  updatedAt                    DateTime                 @updatedAt
+  latestSubmissionAt           DateTime?
+  completedAt                  DateTime?
+  finalSubmittedAt             DateTime?
+  client                       Client                   @relation(fields: [clientId], references: [id], onDelete: Restrict)
+  importBatch                  ImportBatch?             @relation(fields: [importBatchId], references: [id], onDelete: SetNull)
+  createdBy                    User?                    @relation("WorkOrderCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  importedBy                   User?                    @relation("WorkOrderImporter", fields: [importedById], references: [id], onDelete: SetNull)
+  processor                    User?                    @relation("WorkOrderProcessor", fields: [processorId], references: [id], onDelete: SetNull)
+  coordinator                  User?                    @relation("WorkOrderCoordinator", fields: [coordinatorId], references: [id], onDelete: SetNull)
+  currentContractor            Contractor?              @relation("CurrentContractor", fields: [currentContractorId], references: [id], onDelete: SetNull)
+  assignments                  WorkOrderAssignment[]
+  statusHistory                WorkOrderStatusHistory[]
+  notes                        WorkOrderNote[]
+  attachments                  Attachment[]
+  photos                       Photo[]
+  services                     WorkOrderService[]
+  tasks                        WorkOrderTask[]
+  documents                    WorkOrderDocument[]
+  bids                         Bid[]
+  qcReviews                    QCReview[]
+  clientSyncLogs               ClientSyncLog[]
+  propertyHistoryEvents        PropertyHistoryEvent[]   @relation("PropertyHistorySource")
+  relatedPropertyHistoryEvents PropertyHistoryEvent[]   @relation("PropertyHistoryRelated")
+  invoices                     Invoice[]
+  billingRecords               BillingRecord[]
+  contractorPayouts            ContractorPayout[]
+  notifications                Notification[]
+  auditLogs                    AuditLog[]
+
+  @@index([clientId, status])
+  @@index([currentContractorId, status])
+  @@index([serviceType, stateCode])
+  @@index([propertyReference, createdAt])
+}
+
+model WorkOrderAssignment {
+  id           String           @id @default(cuid())
+  workOrderId  String
+  contractorId String
+  assignedById String
+  sequence     Int
+  status       AssignmentStatus @default(OFFERED)
+  assignedAt   DateTime         @default(now())
+  acceptedAt   DateTime?
+  dueAt        DateTime?
+  message      String?
+  reason       String?
+  workOrder    WorkOrder        @relation(fields: [workOrderId], references: [id], onDelete: Cascade)
+  contractor   Contractor       @relation(fields: [contractorId], references: [id], onDelete: Restrict)
+  assignedBy   User             @relation("AssignmentCreator", fields: [assignedById], references: [id], onDelete: Restrict)
+
+  @@unique([workOrderId, sequence])
+  @@index([contractorId, status])
+}
+
+model WorkOrderStatusHistory {
+  id          String           @id @default(cuid())
+  workOrderId String
+  changedById String?
+  fromStatus  WorkOrderStatus?
+  toStatus    WorkOrderStatus
+  reason      String?
+  createdAt   DateTime         @default(now())
+  workOrder   WorkOrder        @relation(fields: [workOrderId], references: [id], onDelete: Cascade)
+  changedBy   User?            @relation("StatusChangedBy", fields: [changedById], references: [id], onDelete: SetNull)
+
+  @@index([workOrderId, createdAt])
+}
+
+model WorkOrderNote {
+  id          String            @id @default(cuid())
+  workOrderId String
+  authorId    String
+  parentId    String?
+  subject     String?
+  kind        WorkOrderNoteKind @default(NOTE)
+  visibility  NoteVisibility    @default(INTERNAL)
+  body        String
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+  workOrder   WorkOrder         @relation(fields: [workOrderId], references: [id], onDelete: Cascade)
+  author      User              @relation("NoteAuthor", fields: [authorId], references: [id], onDelete: Restrict)
+  parent      WorkOrderNote?    @relation("WorkOrderNoteThread", fields: [parentId], references: [id], onDelete: SetNull)
+  replies     WorkOrderNote[]   @relation("WorkOrderNoteThread")
+  attachments Attachment[]
+
+  @@index([workOrderId, createdAt])
+  @@index([parentId])
+}
+
+model Attachment {
+  id           String             @id @default(cuid())
+  workOrderId  String?
+  noteId       String?
+  uploadedById String
+  category     AttachmentCategory @default(DOCUMENT)
+  fileName     String
+  fileKey      String
+  fileType     String?
+  fileSize     Int?
+  createdAt    DateTime           @default(now())
+  workOrder    WorkOrder?         @relation(fields: [workOrderId], references: [id], onDelete: Cascade)
+  note         WorkOrderNote?     @relation(fields: [noteId], references: [id], onDelete: Cascade)
+  uploadedBy   User               @relation("AttachmentUploader", fields: [uploadedById], references: [id], onDelete: Restrict)
+
+  @@index([workOrderId, category])
+}
+
+model Photo {
+  id           String            @id @default(cuid())
+  workOrderId  String
+  serviceId    String?
+  contractorId String?
+  uploadedById String?
+  category     PhotoCategory
+  stage        MediaStage?
+  label        String?
+  isLabeled    Boolean           @default(false)
+  fileName     String
+  fileKey      String
+  caption      String?
+  takenAt      DateTime?
+  metadata     Json?
+  movedAt      DateTime?
+  createdAt    DateTime          @default(now())
+  workOrder    WorkOrder         @relation(fields: [workOrderId], references: [id], onDelete: Cascade)
+  service      WorkOrderService? @relation(fields: [serviceId], references: [id], onDelete: SetNull)
+  contractor   Contractor?       @relation(fields: [contractorId], references: [id], onDelete: SetNull)
+  uploadedBy   User?             @relation("PhotoUploader", fields: [uploadedById], references: [id], onDelete: SetNull)
+
+  @@index([workOrderId, category])
+  @@index([serviceId, stage])
+}
+
+model WorkOrderService {
+  id                    String                             @id @default(cuid())
+  workOrderId           String
+  serviceType           ServiceType
+  serviceName           String
+  instructions          String?
+  measurements          Json?
+  quantity              Float?
+  unit                  String?
+  notes                 String?
+  status                WorkOrderServiceStatus             @default(PENDING)
+  bidAmountCents        Int?
+  clientAmountCents     Int?
+  contractorAmountCents Int?
+  completionState       WorkOrderCompletionState           @default(NOT_STARTED)
+  officeResults         Json?
+  fieldResults          Json?
+  sortOrder             Int                                @default(0)
+  createdAt             DateTime                           @default(now())
+  updatedAt             DateTime                           @updatedAt
+  workOrder             WorkOrder                          @relation(fields: [workOrderId], references: [id], onDelete: Cascade)
+  photoRequirements     WorkOrderServicePhotoRequirement[]
+  photos                Photo[]
+  documents             WorkOrderDocument[]
+
+  @@index([workOrderId, sortOrder])
+}
+
+model WorkOrderServicePhotoRequirement {
+  id        String           @id @default(cuid())
+  serviceId String
+  stage     MediaStage
+  label     String
+  required  Boolean          @default(true)
+  minCount  Int              @default(1)
+  sortOrder Int              @default(0)
+  createdAt DateTime         @default(now())
+  service   WorkOrderService @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+
+  @@index([serviceId, stage])
+}
+
+model WorkOrderTask {
+  id           String                @id @default(cuid())
+  workOrderId  String
+  createdById  String
+  assignedToId String?
+  title        String
+  description  String?
+  status       WorkOrderTaskStatus   @default(OPEN)
+  priority     WorkOrderTaskPriority @default(MEDIUM)
+  dueAt        DateTime?
+  completedAt  DateTime?
+  createdAt    DateTime              @default(now())
+  updatedAt    DateTime              @updatedAt
+  workOrder    WorkOrder             @relation(fields: [workOrderId], references: [id], onDelete: Cascade)
+  createdBy    User                  @relation("TaskCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  assignedTo   User?                 @relation("TaskAssignee", fields: [assignedToId], references: [id], onDelete: SetNull)
+
+  @@index([workOrderId, status])
+}
+
+model WorkOrderDocument {
+  id           String             @id @default(cuid())
+  workOrderId  String
+  serviceId    String?
+  uploadedById String
+  category     AttachmentCategory @default(DOCUMENT)
+  visibility   NoteVisibility     @default(INTERNAL)
+  label        String?
+  fileName     String
+  fileKey      String
+  fileType     String?
+  fileSize     Int?
+  createdAt    DateTime           @default(now())
+  workOrder    WorkOrder          @relation(fields: [workOrderId], references: [id], onDelete: Cascade)
+  service      WorkOrderService?  @relation(fields: [serviceId], references: [id], onDelete: SetNull)
+  uploadedBy   User               @relation("WorkOrderDocumentUploader", fields: [uploadedById], references: [id], onDelete: Restrict)
+
+  @@index([workOrderId, category])
+  @@index([serviceId])
+}
+
+model Bid {
+  id                     String                    @id @default(cuid())
+  workOrderId            String
+  contractorId           String
+  createdById            String?
+  reviewedById           String?
+  parentBidId            String?
+  type                   BidType                   @default(INITIAL)
+  status                 BidStatus                 @default(DRAFT)
+  internalReviewStatus   BidInternalReviewStatus   @default(PENDING)
+  clientSubmissionStatus BidClientSubmissionStatus @default(NOT_REQUIRED)
+  amountCents            Int
+  currency               String                    @default("USD")
+  reason                 String?
+  internalReviewNote     String?
+  clientSubmissionNote   String?
+  thresholdAmountCents   Int?
+  requiresClientApproval Boolean                   @default(false)
+  clientReference        String?
+  submittedAt            DateTime                  @default(now())
+  reviewedAt             DateTime?
+  clientSubmittedAt      DateTime?
+  clientRespondedAt      DateTime?
+  createdAt              DateTime                  @default(now())
+  updatedAt              DateTime                  @updatedAt
+  workOrder              WorkOrder                 @relation(fields: [workOrderId], references: [id], onDelete: Cascade)
+  contractor             Contractor                @relation(fields: [contractorId], references: [id], onDelete: Restrict)
+  createdBy              User?                     @relation("BidCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  reviewedBy             User?                     @relation("BidReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+  parentBid              Bid?                      @relation("BidRevisions", fields: [parentBidId], references: [id], onDelete: SetNull)
+  rebids                 Bid[]                     @relation("BidRevisions")
+  lineItems              BidLineItem[]
+
+  @@index([workOrderId, status])
+  @@index([parentBidId])
+  @@index([clientSubmissionStatus, internalReviewStatus])
+}
+
+model BidLineItem {
+  id              String @id @default(cuid())
+  bidId           String
+  lineCode        String
+  description     String
+  quantity        Int    @default(1)
+  unitPriceCents  Int
+  totalPriceCents Int
+  sortOrder       Int    @default(0)
+  bid             Bid    @relation(fields: [bidId], references: [id], onDelete: Cascade)
+}
+
+model QCReview {
+  id          String    @id @default(cuid())
+  workOrderId String
+  reviewerId  String
+  status      QCStatus  @default(PENDING)
+  score       Int?
+  summary     String?
+  checklist   Json?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  workOrder   WorkOrder @relation(fields: [workOrderId], references: [id], onDelete: Cascade)
+  reviewer    User      @relation("QCReviewer", fields: [reviewerId], references: [id], onDelete: Restrict)
+
+  @@index([workOrderId, status])
+}
+
+model ClientSyncLog {
+  id              String           @id @default(cuid())
+  workOrderId     String
+  initiatedById   String?
+  type            ClientSyncType
+  status          ClientSyncStatus @default(QUEUED)
+  requestSummary  Json?
+  responseSummary Json?
+  exportReference String?
+  attemptedAt     DateTime         @default(now())
+  completedAt     DateTime?
+  errorSummary    String?
+  createdAt       DateTime         @default(now())
+  workOrder       WorkOrder        @relation(fields: [workOrderId], references: [id], onDelete: Cascade)
+  initiatedBy     User?            @relation("ClientSyncActor", fields: [initiatedById], references: [id], onDelete: SetNull)
+
+  @@index([workOrderId, attemptedAt])
+}
+
+model PropertyHistoryEvent {
+  id                 String           @id @default(cuid())
+  workOrderId        String?
+  relatedWorkOrderId String?
+  propertyReference  String?
+  referenceNumber    String?
+  eventType          String
+  serviceType        ServiceType?
+  status             WorkOrderStatus?
+  contractorId       String?
+  summary            String
+  note               String?
+  createdAt          DateTime         @default(now())
+  workOrder          WorkOrder?       @relation("PropertyHistorySource", fields: [workOrderId], references: [id], onDelete: Cascade)
+  relatedWorkOrder   WorkOrder?       @relation("PropertyHistoryRelated", fields: [relatedWorkOrderId], references: [id], onDelete: SetNull)
+  contractor         Contractor?      @relation(fields: [contractorId], references: [id], onDelete: SetNull)
+
+  @@index([propertyReference, createdAt])
+  @@index([workOrderId, createdAt])
+}
+
+model Invoice {
+  id                   String        @id @default(cuid())
+  workOrderId          String
+  clientId             String
+  createdById          String?
+  invoiceNumber        String?
+  status               InvoiceStatus @default(DRAFT)
+  subtotalCents        Int
+  feesCents            Int           @default(0)
+  deductionAmountCents Int           @default(0)
+  totalCents           Int
+  notes                String?
+  submittedAt          DateTime?
+  dueAt                DateTime?
+  paidAt               DateTime?
+  createdAt            DateTime      @default(now())
+  updatedAt            DateTime      @updatedAt
+  workOrder            WorkOrder     @relation(fields: [workOrderId], references: [id], onDelete: Cascade)
+  client               Client        @relation(fields: [clientId], references: [id], onDelete: Restrict)
+  createdBy            User?         @relation("InvoiceCreator", fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@index([clientId, status])
+  @@index([workOrderId, status])
+}
+
+model BillingRecord {
+  id                   String        @id @default(cuid())
+  clientId             String
+  workOrderId          String
+  createdById          String?
+  invoiceNumber        String?
+  status               BillingStatus @default(DRAFT)
+  subtotalCents        Int
+  feesCents            Int           @default(0)
+  deductionAmountCents Int           @default(0)
+  totalCents           Int
+  notes                String?
+  billedAt             DateTime?
+  dueAt                DateTime?
+  paidAt               DateTime?
+  createdAt            DateTime      @default(now())
+  client               Client        @relation(fields: [clientId], references: [id], onDelete: Restrict)
+  workOrder            WorkOrder     @relation(fields: [workOrderId], references: [id], onDelete: Cascade)
+  createdBy            User?         @relation("BillingCreator", fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@index([clientId, status])
+}
+
+model ContractorPayout {
+  id                   String       @id @default(cuid())
+  workOrderId          String
+  contractorId         String
+  createdById          String?
+  status               PayoutStatus @default(PENDING)
+  grossAmountCents     Int?
+  deductionAmountCents Int          @default(0)
+  amountCents          Int
+  referenceNumber      String?
+  notes                String?
+  approvedAt           DateTime?
+  scheduledAt          DateTime?
+  paidAt               DateTime?
+  createdAt            DateTime     @default(now())
+  workOrder            WorkOrder    @relation(fields: [workOrderId], references: [id], onDelete: Cascade)
+  contractor           Contractor   @relation(fields: [contractorId], references: [id], onDelete: Restrict)
+  createdBy            User?        @relation("PayoutCreator", fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@index([contractorId, status])
+}
+
+model Notification {
+  id          String              @id @default(cuid())
+  userId      String
+  workOrderId String?
+  type        String
+  title       String
+  body        String
+  channel     NotificationChannel @default(IN_APP)
+  status      NotificationStatus  @default(PENDING)
+  payload     Json?
+  readAt      DateTime?
+  createdAt   DateTime            @default(now())
+  user        User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  workOrder   WorkOrder?          @relation(fields: [workOrderId], references: [id], onDelete: Cascade)
+
+  @@index([userId, status])
+}
+
+model AuditLog {
+  id          String      @id @default(cuid())
+  actorId     String?
+  workOrderId String?
+  entityType  String
+  entityId    String
+  action      AuditAction
+  summary     String
+  metadata    Json?
+  createdAt   DateTime    @default(now())
+  actor       User?       @relation("AuditActor", fields: [actorId], references: [id], onDelete: SetNull)
+  workOrder   WorkOrder?  @relation(fields: [workOrderId], references: [id], onDelete: Cascade)
+
+  @@index([entityType, entityId])
+  @@index([workOrderId, createdAt])
+}
+
+model Account {
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? @db.Text
+  session_state     String?
+  user              User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([provider, providerAccountId])
+}
+
+model Session {
+  sessionToken String   @id
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+}

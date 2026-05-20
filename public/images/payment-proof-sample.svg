@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="520" viewBox="0 0 900 520" fill="none">
+  <rect width="900" height="520" rx="28" fill="#F8FAFC"/>
+  <rect x="36" y="36" width="828" height="448" rx="24" fill="white" stroke="#CBD5E1" stroke-width="2"/>
+  <rect x="72" y="72" width="220" height="56" rx="16" fill="#FCE7F3"/>
+  <text x="96" y="108" fill="#BE185D" font-family="Arial, sans-serif" font-size="28" font-weight="700">bKash Payment Proof</text>
+  <text x="72" y="170" fill="#0F172A" font-family="Arial, sans-serif" font-size="22" font-weight="700">Merchant: ShasthoCare BD</text>
+  <text x="72" y="210" fill="#334155" font-family="Arial, sans-serif" font-size="20">Number: 01711-223344</text>
+  <text x="72" y="250" fill="#334155" font-family="Arial, sans-serif" font-size="20">Transaction ID: BKASH-TRX-20260310-77821</text>
+  <text x="72" y="290" fill="#334155" font-family="Arial, sans-serif" font-size="20">Amount: BDT 111.00</text>
+  <text x="72" y="330" fill="#334155" font-family="Arial, sans-serif" font-size="20">Paid At: 10 Mar 2026, 05:42 PM</text>
+  <rect x="72" y="374" width="756" height="74" rx="18" fill="#ECFDF5" stroke="#10B981"/>
+  <text x="96" y="418" fill="#047857" font-family="Arial, sans-serif" font-size="24" font-weight="700">Submitted by customer for manual verification</text>
+</svg>
